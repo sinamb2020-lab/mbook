@@ -1,5 +1,6 @@
 package com.sina.mbook
 
+import android.content.ComponentName
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -14,6 +15,13 @@ class NotifListener : NotificationListenerService() {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
     } catch (e: Exception) {
         pkg
+    }
+
+    override fun onListenerDisconnected() {
+        try {
+            requestRebind(ComponentName(this, NotifListener::class.java))
+        } catch (e: Exception) {
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -33,6 +41,12 @@ class NotifListener : NotificationListenerService() {
                 val ed = p.edit().putString("seen", seen.toString())
                 val allowed = p.getStringSet("allowed", emptySet()) ?: emptySet()
                 if (pkg in allowed && text.isNotBlank()) {
+                    val rc = JSONArray(p.getString("recent", "[]") ?: "[]")
+                    rc.put(JSONObject().put("t", sbn.postTime).put("title", title).put("text", text))
+                    val rc2 = JSONArray()
+                    val st = if (rc.length() > 6) rc.length() - 6 else 0
+                    for (q in st until rc.length()) rc2.put(rc.get(q))
+                    ed.putString("recent", rc2.toString())
                     val id = sbn.postTime.toString() + pkg
                     val arr = JSONArray(p.getString("pending", "[]") ?: "[]")
                     var dup = false

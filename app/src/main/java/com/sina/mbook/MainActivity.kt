@@ -12,6 +12,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.provider.Settings
+import android.content.pm.PackageManager
+import android.service.notification.NotificationListenerService
 import org.json.JSONArray
 import java.io.File
 import java.net.HttpURLConnection
@@ -31,7 +33,7 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(this), "Android")
         setContentView(web)
         web.settings.allowFileAccess = true
-        val hash = if (intent?.getBooleanExtra("add", false) == true) "#add" else ""
+        val hash = if (intent?.getBooleanExtra("add", false) == true) "#add" else if (intent?.getBooleanExtra("note", false) == true) "#note" else if (intent?.getStringExtra("tab") == "notes") "#notes" else ""
         val cache = File(filesDir, "index.html")
         val asset = assets.open("index.html").bufferedReader().use { it.readText() }
         val cached = if (cache.exists()) cache.readText() else ""
@@ -39,6 +41,13 @@ class MainActivity : Activity() {
         web.loadUrl((if (useCache) "file://" + cache.absolutePath else "file:///android_asset/index.html") + hash)
         val cur = if (useCache) ver(cached) else ver(asset)
         Thread { update(cache, cur) }.start()
+        try {
+            NotificationListenerService.requestRebind(ComponentName(this, NotifListener::class.java))
+        } catch (e: Exception) {
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+        }
     }
 
     private fun ver(t: String): Int =
@@ -63,6 +72,8 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i)
         if (i?.getBooleanExtra("add", false) == true) web.evaluateJavascript("openSheet()", null)
+        if (i?.getBooleanExtra("note", false) == true) web.evaluateJavascript("intentGo('note')", null)
+        if (i?.getStringExtra("tab") == "notes") web.evaluateJavascript("intentGo('notes')", null)
     }
 
     @Deprecated("Deprecated in Java")
@@ -116,5 +127,33 @@ class Bridge(private val c: Context) {
             for (i in 0 until a.length()) if (a.getJSONObject(i).getString("id") != id) o.put(a.getJSONObject(i))
             p.edit().putString("pending", o.toString()).apply()
         }
+    }
+
+    @JavascriptInterface
+    fun setReminders(j: String) {
+        Reminders.apply(c, j)
+    }
+
+    @JavascriptInterface
+    fun recent(): String = p.getString("recent", "[]") ?: "[]"
+
+    @JavascriptInterface
+    fun rebind() {
+        try {
+            NotificationListenerService.requestRebind(ComponentName(c, NotifListener::class.java))
+        } catch (e: Exception) {
+        }
+    }
+
+    @JavascriptInterface
+    fun openBattery() {
+        c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    @JavascriptInterface
+    fun syncNotes(s: String) {
+        p.edit().putString("nw", s).apply()
+        val mgr = AppWidgetManager.getInstance(c)
+        NotesWidget.update(c, mgr, mgr.getAppWidgetIds(ComponentName(c, NotesWidget::class.java)))
     }
 }
