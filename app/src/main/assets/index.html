@@ -169,6 +169,12 @@ nav button b{font-size:calc(17px*var(--is,1))}
 .bento .bc:nth-child(4n+3){background:color-mix(in srgb,#FF9500 13%,var(--sf))}
 .bento .bc:nth-child(4n+4){background:color-mix(in srgb,#007AFF 12%,var(--sf))}
 .chip{box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.acts{position:sticky;bottom:-16px;display:flex;gap:8px;margin:14px -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:2}
+.acts .btn{margin:0}.acts .btn:first-child{flex:1}
+.ic2{width:54px;flex:none;padding:0;font-size:18px}
+.pbtn{width:auto;margin:0;padding:8px 16px;font-size:14px;min-height:40px}
+.pb{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.pb b{background:var(--ac);color:#fff;border-radius:14px;padding:4px 14px;font-size:13px}
 </style>
 </head>
 <body>
@@ -185,16 +191,14 @@ nav button b{font-size:calc(17px*var(--is,1))}
 <div class="grid" id="cats"></div>
 <textarea id="memo" rows="2" placeholder="یادداشت (اختیاری)"></textarea>
 <input type="datetime-local" id="when" style="margin-top:8px">
-<button class="btn" id="save">ثبت</button>
-<button class="btn g" id="sdel" style="display:none;color:var(--bad)">حذف این خرج</button>
-<button class="btn g" id="cancel">بستن</button>
+<div class="acts"><button class="btn" id="save">ثبت</button><button class="btn g ic2" id="sdel" style="display:none;color:var(--bad)" aria-label="حذف">🗑</button><button class="btn g ic2" id="cancel" aria-label="بستن">✕</button></div>
 </div></div>
 <div class="sheet" id="ns"><div class="pane" id="np"></div></div>
 <div class="sheet" id="fs"><div class="pane" id="fp"></div></div>
 <div class="sheet" id="cs"><div class="pane" id="cp"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
-const APP_VER=9;
+const APP_VER=10;
 const KEY='kharjyar-v1';
 const ICON=document.querySelector('link[rel=apple-touch-icon]').href;
 const PAL=['#FF9500','#34C759','#007AFF','#FF3B30','#AF52DE','#FF2D55','#5AC8FA','#FFCC00','#8E8E93','#64D2FF'];
@@ -275,7 +279,7 @@ function openForm(k,id){fk=k;fid=id||null;let o='',x={};const T=id?'ویرایش
 if(k==='debt'){x=S.debts.find(y=>y.id===id)||{dir:ddir};fdir=x.dir;o=`<h1 style="font-size:22px">${T}قرض یا طلب</h1><div class="chips"><button class="chip ${fdir==='gave'?'on':''}" data-fd="gave">به کسی قرض دادم</button><button class="chip ${fdir==='got'?'on':''}" data-fd="got">از کسی قرض گرفتم</button></div>`+fld('who','نام شخص',x.who||'')+fld('a','مبلغ کل',x.a?fa(x.a):'')+(id?fld('left','مانده',fa(x.left)):'')+fld('note','یادداشت',x.note||'')+`<div class="mu" style="margin-top:8px">موعد بازگشت (اختیاری)</div><input type="date" id="f_due" value="${x.due||''}">`}
 else if(k==='inst'){x=S.inst.find(y=>y.id===id)||{};o=`<h1 style="font-size:22px">${T}قسط بانکی</h1>`+fld('bank','نام بانک',x.bank||'')+fld('a','مبلغ قسط',x.a?fa(x.a):'')+fld('day','روز ماه شمسی (۱ تا ۳۱)',x.day?pd(x.day):'')+fld('n','تعداد قسط باقی‌مانده (اختیاری)',x.n?pd(x.n):'')}
 else{x=S.cats.find(y=>y.id===id)||{};o=`<h1 style="font-size:22px">${T}دسته</h1>`+fld('e','آیکون (یک ایموجی)',x.e||'🔖')+fld('n','نام دسته',x.n||'')+`<div class="mu" style="margin-top:8px">رنگ</div><input type="color" id="f_col" value="${x.col||PAL[S.cats.length%PAL.length]}" style="height:44px;padding:4px">`}
-o+=`<button class="btn" id="fsave">ذخیره</button>${id&&(k!=='cat'||id.startsWith('c'))?'<button class="btn g" id="fdel" style="color:var(--bad)">حذف</button>':''}<button class="btn g" id="fcancel">بستن</button>`;
+o+=`<div class="acts"><button class="btn" id="fsave">ذخیره</button>${id&&(k!=='cat'||id.startsWith('c'))?'<button class="btn g ic2" id="fdel" style="color:var(--bad)" aria-label="حذف">🗑</button>':''}<button class="btn g ic2" id="fcancel" aria-label="بستن">✕</button></div>`;
 $('#fp').innerHTML=o;$('#fs').classList.add('on')}
 $('#fp').oninput=e=>{const t=e.target;if(t.id==='f_a'||t.id==='f_left'){const v=dig(t.value);t.value=v?(+v).toLocaleString('fa-IR'):''}};
 $('#fs').onclick=e=>{const t=e.target.closest('button'),d=t?t.dataset:{},id=t&&t.id;
@@ -318,12 +322,13 @@ function pendAll(){const ok=[],bad=[];try{if(window.Android&&Android.pending)JSO
 const pendList=()=>pendAll().ok;
 function rmPend(id){try{Android.removePending(id)}catch(e){}}
 function pendCard(){const{ok,bad}=pendAll();if(!ok.length&&!bad.length)return '';
-return `<div class="card">${ok.length?`<div class="mu" style="margin-bottom:4px">🔔 تراکنش‌های اعلان بانک (${fa(ok.length)})</div>${ok.slice(0,5).map(p=>`<div class="tx row"><div class="grow"><b>${fa(p.a)} ${U()}</b><div class="mu nt">${esc(p.n)} - ${ftime(new Date(p.t))}</div></div><button class="chip" data-pa="${esc(p.id)}">ثبت</button><button class="chip" data-pd="${esc(p.id)}">رد</button></div>`).join('')}`:''}${bad.length?`<div class="mu" style="margin:8px 0 4px">❓ اعلان‌های نامشخص (${fa(bad.length)}): مبلغ را خودکار پیدا نکردم</div>${bad.slice(0,4).map(b=>`<div class="tx row"><div class="grow mu nt">${esc(b.txt)}</div><button class="chip" data-pb="${esc(b.id)}">ثبت دستی</button><button class="chip" data-pd="${esc(b.id)}">رد</button></div>`).join('')}`:''}</div>`}
+return `<div class="card">${ok.length?`<div class="mu" style="margin-bottom:4px">🔔 تراکنش‌های اعلان بانک (${fa(ok.length)})</div>${ok.slice(0,5).map(p=>`<div class="tx row"><div class="grow"><b>${fa(p.a)} ${U()}</b><div class="mu nt">${esc(p.n)} - ${ftime(new Date(p.t))}</div></div><button class="btn pbtn" data-pa="${esc(p.id)}">ثبت</button><button class="btn g pbtn" data-pd="${esc(p.id)}">رد</button></div>`).join('')}`:''}${bad.length?`<div class="mu" style="margin:8px 0 4px">❓ اعلان‌های نامشخص (${fa(bad.length)}): مبلغ را خودکار پیدا نکردم</div>${bad.slice(0,4).map(b=>`<div class="tx row"><div class="grow mu nt">${esc(b.txt)}</div><button class="btn pbtn" data-pb="${esc(b.id)}">ثبت دستی</button><button class="btn g pbtn" data-pd="${esc(b.id)}">رد</button></div>`).join('')}`:''}</div>`}
 function notifSec(){const A=window.Android;
 if(!(A&&A.seen))return '<h2>اعلان‌های بانک</h2><div class="card mu">این قابلیت فقط در برنامهٔ اندروید کار می‌کند.</div>';
 let seen={},al=[],rc=[];try{seen=JSON.parse(A.seen());al=JSON.parse(A.allowed());rc=JSON.parse(A.recent())}catch(e){}
-const ok=A.hasAccess();
-return `<h2>اعلان‌های بانک</h2><div class="card"><div class="row sp"><span>دسترسی به اعلان‌ها</span><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'فعال':'غیرفعال'}</b></div><button class="btn g" data-na="1">${ok?'تنظیمات دسترسی':'فعال کردن دسترسی'}</button><button class="btn g" data-nr="1" style="margin-top:6px">اتصال دوباره به اعلان‌ها</button><button class="btn g" data-nb="1" style="margin-top:6px">حذف محدودیت باتری</button><div class="mu" style="margin:10px 0 4px">اپ بانکت را از لیست انتخاب کن:</div>${Object.keys(seen).length?Object.entries(seen).map(([p,l])=>`<div class="row sp tx"><span class="nt">${esc(l)}<div class="mu">${esc(p)}</div></span><input type="checkbox" class="tg" data-ap="${esc(p)}" ${al.includes(p)?'checked':''}></div>`).join(''):'<div class="mu">هنوز اعلانی ندیده‌ام. یک اعلان از اپ بانک بگیر و این صفحه را دوباره باز کن.</div>'}<div class="mu" style="margin:12px 0 4px">آخرین اعلان‌های دریافت‌شده از اپ بانک</div>${rc.length?rc.slice().reverse().map(r=>{const p=parseN({title:r.title,text:r.text,id:'x',t:r.t});return `<div class="tx"><div class="mu nt">${esc((r.title||'')+' '+(r.text||''))}</div><div class="mu" style="color:${p?'var(--ok)':'var(--wn)'}">${p?'مبلغ شناسایی شد: '+fa(p.a):'مبلغ شناسایی نشد'}</div></div>`}).join(''):'<div class="mu">هنوز اعلانی از اپ انتخاب‌شده نرسیده.</div>'}</div>`}
+const ok=A.hasAccess();let ls={};try{ls=JSON.parse(A.listenerStatus())}catch(e){}
+const stat=ls.all!==undefined?`<div class="row sp mu" style="margin:6px 0"><span>سرویس خواندن اعلان</span><b style="color:${ls.conn?'var(--ok)':'var(--bad)'}">${ls.conn?'متصل':'قطع'}</b></div><div class="mu" style="margin-bottom:6px">اعلان‌های دیده‌شده: ${fa(ls.all)} — از اپ بانک: ${fa(ls.ok)}${ls.lastOk?' — آخرین: '+ftime(new Date(ls.lastOk)):''}</div>`:'';
+return `<h2>اعلان‌های بانک</h2><div class="card"><div class="row sp"><span>دسترسی به اعلان‌ها</span><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'فعال':'غیرفعال'}</b></div>${stat}<button class="btn g" data-na="1">${ok?'تنظیمات دسترسی':'فعال کردن دسترسی'}</button><button class="btn g" data-nr="1" style="margin-top:6px">اتصال دوباره به اعلان‌ها</button><button class="btn g" data-nb="1" style="margin-top:6px">حذف محدودیت باتری</button><div class="mu" style="margin:10px 0 4px">اپ بانکت را از لیست انتخاب کن:</div>${Object.keys(seen).length?Object.entries(seen).map(([p,l])=>`<div class="row sp tx"><span class="nt">${esc(l)}<div class="mu">${esc(p)}</div></span><input type="checkbox" class="tg" data-ap="${esc(p)}" ${al.includes(p)?'checked':''}></div>`).join(''):'<div class="mu">هنوز اعلانی ندیده‌ام. یک اعلان از اپ بانک بگیر و این صفحه را دوباره باز کن.</div>'}<div class="mu" style="margin:12px 0 4px">آخرین اعلان‌های دریافت‌شده از اپ بانک</div>${rc.length?rc.slice().reverse().map(r=>{const p=parseN({title:r.title,text:r.text,id:'x',t:r.t});return `<div class="tx"><div class="mu nt">${esc((r.title||'')+' '+(r.text||''))}</div><div class="mu" style="color:${p?'var(--ok)':'var(--wn)'}">${p?'مبلغ شناسایی شد: '+fa(p.a):'مبلغ شناسایی نشد'}</div></div>`}).join(''):'<div class="mu">هنوز اعلانی از اپ انتخاب‌شده نرسیده.</div>'}</div>`}
 function spark(){const mi=monthInfo(0),n=pj(new Date()).day;let c=0;const pts=[];for(let i=0;i<n;i++){c+=daySum(new Date(+mi.start+i*MN));pts.push(c)}
 if(n<2||!c)return '';const d=pts.map((v,i)=>`${i?'L':'M'}${(i/(n-1)*100).toFixed(1)} ${(22-v/c*20).toFixed(1)}`).join('');
 return `<svg class="spk" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="${d}L100 24L0 24Z" fill="rgba(255,255,255,.2)"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`}
@@ -336,7 +341,7 @@ const j=JSON.stringify(L);if(j!==remSig){remSig=j;Android.setReminders(j)}}catch
 const hd=t=>`<div class="row sp"><h1>${t}</h1><button class="gear" data-v="set" aria-label="تنظیمات">⚙️</button></div>`;
 function home(){const now=new Date(),H=S.s.home,td=daySum(now),m=sum(S.tx.filter(t=>inMonth(t))),b=+S.s.budget,dn0=pj(now).day,avg=m/dn0,pn=(()=>{const p=pendAll();return p.ok.length+p.bad.length})();
 let o=`<div class="row sp"><div class="row"><img src="${ICON}" width="28" height="28" alt=""><div><b style="font-size:18px;line-height:1.2">${esc(S.s.title)}</b><div class="mu">${fdate(now)}</div></div></div><button class="gear" data-v="set" aria-label="تنظیمات">⚙️</button></div>`;
-if(pn)o+=`<div class="pb" data-v="spend">🔔 ${fa(pn)} تراکنش از اعلان بانک منتظر تأیید است</div>`;
+if(pn)o+=`<div class="pb" data-pgo="1"><span>🔔 ${fa(pn)} تراکنش بانکی منتظر ثبت است</span><b>ثبت ›</b></div>`;
 if(H.sum)o+=`<div class="card hero hh"><div><div class="hl">خرج امروز</div><div class="big">${fa(td)} <small>${U()}</small></div></div><div style="text-align:left"><div class="hl">این ماه</div><b style="font-size:17px">${fa(m)}</b></div>${spark()}</div>`;
 let c='';
 if(H.bud){const p=b?m/b:0,col=p>=1?'var(--bad)':p>.8?'var(--wn)':'var(--ok)';c+=`<div class="bc" data-v="${b?'stats':'set'}"><div class="bl">بودجهٔ ماه</div><div class="bw">${rg([{v:Math.min(100,p*100),c:col}],b?fa(p*100)+'٪':'—')}</div><div class="bs">${b?(m>b?fa(m-b)+' بیشتر':fa(b-m)+' مانده'):'بودجه بگذار'}</div></div>`}
@@ -411,6 +416,7 @@ else o+=`<textarea id="n_b" class="nin" rows="9" placeholder="بنویس…">${e
 o+=`<div class="mu" style="margin-top:10px;color:inherit;opacity:.7">برچسب</div><div class="chips">${(S.ntags||[]).map(t=>`<button class="chip ${n.tag===t?'on':''}" data-ntag="${esc(t)}">${esc(t)}</button>`).join('')}<button class="chip" data-ntnew="1">+ برچسب</button></div>
 <div class="mu" style="color:inherit;opacity:.7">یادآوری (اختیاری)</div><div class="row"><input type="datetime-local" id="n_r" value="${n.rem?isoLocal(n.rem):''}"><button class="chip" data-nrc="1">پاک</button></div>
 <div class="mu" style="margin-top:8px;text-align:center;color:inherit;opacity:.6">${nisNew?'یادداشت جدید':'آخرین ویرایش: '+fdate(new Date(n.u||n.t))}</div>`;
+o+=`<div class="acts"><button class="btn" data-ndone="1">✓ ذخیره و بستن</button><button class="btn g ic2" data-npin="1" aria-label="سنجاق">${n.pin?'📌':'📍'}</button>${nisNew?'':'<button class="btn g ic2" data-ndel="1" aria-label="حذف" style="color:var(--bad)">🗑</button>'}</div>`;
 $('#np').innerHTML=o}
 function nSync(){if(!ne)return;const t=$('#n_t');if(t)ne.ti=t.value;const b=$('#n_b');if(b)ne.b=b.value;document.querySelectorAll('.n_i').forEach(i=>{if(ne.items[+i.dataset.ix])ne.items[+i.dataset.ix].x=i.value})}
 function nSave(){nSync();const n=ne;ne=null;$('#ns').classList.remove('on');
@@ -454,7 +460,7 @@ document.body.classList.toggle('nos',view==='home');
 document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===view;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
 $('#fab').setAttribute('aria-label',view==='notes'?'یادداشت جدید':'ثبت خرج جدید');moveInd();window.scrollTo(0,k?y:0)}
 let nsig='';
-function sync(){scheduleAll();try{if(window.Android&&Android.syncNotes){const s=notesSummary();if(s!==nsig){nsig=s;Android.syncNotes(s)}}}catch(e){}try{if(window.Android){const n=new Date();Android.sync(fa(daySum(n)),fa(sum(S.tx.filter(t=>inMonth(t)))))}}catch(e){}}
+function sync(){scheduleAll();try{if(window.Android&&Android.setUnit)Android.setUnit(U())}catch(e){}try{if(window.Android&&Android.syncNotes){const s=notesSummary();if(s!==nsig){nsig=s;Android.syncNotes(s)}}}catch(e){}try{if(window.Android){const n=new Date();Android.sync(fa(daySum(n)),fa(sum(S.tx.filter(t=>inMonth(t)))))}}catch(e){}}
 function suggest(txt){const w=txt.trim().split(/\s+/).filter(x=>x.length>1);if(!w.length)return null;
 for(const t of [...S.tx].sort((a,b)=>b.t-a.t)){if(t.n&&w.some(x=>t.n.includes(x)))return t.c}
 for(const c of S.cats){if(c.k&&w.some(x=>c.k.split(' ').some(k=>k&&(x.includes(k)||k.includes(x)))))return c.id}return null}
@@ -487,9 +493,10 @@ if(editId){const x=S.tx.find(y=>y.id===editId);if(x)Object.assign(x,rec)}else S.
 const was=editId;save();if(pendId){rmPend(pendId);pendId=null}close();render(1);toast(was?'تغییرات ذخیره شد':'ثبت شد: '+fa(a)+' '+U());
 const b=+S.s.budget,m=sum(S.tx.filter(x=>inMonth(x)));if(!was&&b>0&&m>=b*.8)notify('بودجه ماهانه',m>b?'از بودجه این ماه گذشتی.':'بیش از ۸۰٪ بودجه این ماه خرج شده.')};
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
-$('#app').onclick=e=>{if(Date.now()-(window.__sw||0)<450)return;const t=e.target.closest('button,[data-ac],[data-v],[data-cal],[data-te],[data-no]')||e.target,d=t.dataset;
+$('#app').onclick=e=>{if(Date.now()-(window.__sw||0)<450)return;const t=e.target.closest('button,[data-ac],[data-v],[data-cal],[data-te],[data-no],[data-pgo]')||e.target,d=t.dataset;
 if(d.te){const p=d.te.split(':');swAct(p[0],p[1],'e');return}
 if(d.fo){openForm(d.fo);return}
+if(d.pgo){intentGo('pending');return}
 if(d.no){openNote(d.no);return}
 if(d.nn){openNote();return}
 if(d.qn){saveQuick();return}
@@ -556,10 +563,12 @@ if(S.s.remind&&hm===S.s.rtime&&S.s.lastR!==dk(n)){S.s.lastR=dk(n);save();notify(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(view==='home'||view==='spend'))render(1)});
 buildNav();
 window.addEventListener('resize',moveInd);
-function intentGo(x){if(x==='note'){view='notes';render();openNote()}else if(x==='notes'){view='notes';render()}}
+function intentGo(x,pid){if(x==='note'){view='notes';render();openNote()}else if(x==='notes'){view='notes';render()}
+else if(x==='pending'){const ok=pendAll().ok,p=(pid&&ok.find(q=>q.id===pid))||ok[ok.length-1];if(p)openSheet({pid:p.id,a:p.a,n:p.n,t:p.t});else{view='spend';render()}}}
 if(location.hash==='#add')setTimeout(()=>openSheet(),200);
 if(location.hash==='#note')setTimeout(()=>intentGo('note'),250);
 if(location.hash==='#notes')setTimeout(()=>intentGo('notes'),250);
+if(location.hash.indexOf('#pending')===0)setTimeout(()=>intentGo('pending',location.hash.split(':')[1]),500);
 render();
 </script>
 </body>
